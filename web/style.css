@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
-  --paper: #101417;
-  --panel: #171d21;
+  --paper: #101314;
+  --panel: #191e1f;
   --line: #323b41;
   --dim: #adb9c0;
   --white: #f4f5ef;
@@ -257,3 +257,16 @@ dialog h3 {margin-top:24px;color:var(--mint)}
   #legend {gap:7px}
   #legend #slowCount {margin-bottom:3px}
 }
+
+/* One square is one request. Keep selections separate from slow responses. */
+.surface { border-radius:5px }
+.trace-head { border-bottom:1px solid var(--line); padding-bottom:14px }
+.trace-head h2,aside .title-line h2 { font-family:var(--mono); font-size:17px; letter-spacing:-.04em }
+#cells button { border-radius:2px }
+#cells button[aria-pressed=true] { outline:2px solid var(--white); outline-offset:1px }
+#cells button:focus-visible { outline:3px solid #ffee8c; outline-offset:2px }
+#guesses button,.segments button,#pin,.arrows button { border-radius:3px }
+#guesses button:focus-visible,#guesses button:hover { background:var(--mint); color:var(--paper) }
+#perPage,#perCall { font-variant-numeric:tabular-nums }
+#sliders output { color:var(--mint) }
+@media(pointer:coarse) { .arrows button,.segments button,#shuffle { min-height:42px } }
