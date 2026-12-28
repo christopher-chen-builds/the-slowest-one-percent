@@ -60,6 +60,12 @@ await browser(async({send,evaluate:ev,wait,size,navigate})=>{
   assert.ok((await read('#insight')).startsWith('Call 15 '));
   await tap('#lastCall');
   assert.ok((await read('#insight')).startsWith('Call 28 '));
+  await change('#jump',84,'change');
+  assert.ok((await read('#insight')).startsWith('Call 84 '));
+  await change('#jump',203,'change');
+  assert.equal(await ev('document.getElementById("jump").value'),'84');
+  await tap('#toTrace');
+  assert.equal(await ev('document.activeElement.id'),'inspect');
   await tap('#learn');
   assert.equal(await ev('document.querySelector("dialog").open'),true);
   assert.deepEqual(await ev('Array.from(document.links,a=>a.href)'),[
@@ -71,12 +77,16 @@ await browser(async({send,evaluate:ev,wait,size,navigate})=>{
   await tap('#policy button:last-child');
   await expect('#finish','20 ms');
   await expect('#perPage','26.4%');
+  await expect('#localRisk','26.4% page risk');
   assert.match(await read('#insight'),/1 result was still missing/);
   await change('#quorum',1);await expect('#perPage','<0.1%');
   await change('#quorum',100);await expect('#perPage','63.4%');
   await tap('#policy button:first-child');
   await tap('#mode button:last-child');await expect('#perPage','1%');
   await expect('tbody tr:last-child .baseline','63.397%');
+  assert.match(await read('#cluster'),/100.00 calls were slow/);
+  await tap('#bins button:last-child');
+  await expect('#slowCount','100 slow');
   await change('#rho',50);await expect('#perPage','32.2%');
   await tap('#mode button:first-child');
   await change('#calls',200);

@@ -116,6 +116,8 @@ function reveal(guess) {
 function render() {
   const {config:c,probability:r,breaches:b,slowCalls}=result;
   $('answer').hidden=$('hist').hidden=$('compare').hidden=!revealed;
+  $('feedback').hidden=!revealed;
+  setText('localRisk',pct(r)+' page risk');
   setText('perCall',pct(c.p));
   setText('perPage',pct(r));
   let reason;
@@ -191,6 +193,8 @@ function selectPage(){
 }
 function choose(i) {
   selected=i;
+  $('jump').max=times.length;
+  $('jump').value=i+1;
   const c=result.config;
   const slow=result.counts[+$('page').value-1];
   [...$('cells').children].forEach((cell,j)=>{
@@ -299,6 +303,16 @@ $('reset').onclick=()=>{
 $('learn').onclick=()=>document.querySelector('dialog').showModal();
 $('close').onclick=()=>document.querySelector('dialog').close();
 $('lastCall').onclick=()=>choose(last);
+$('jump').onchange=()=>{
+  const n=+$('jump').value;
+  if(Number.isInteger(n) && n>=1 && n<=times.length)choose(n-1);
+  else $('jump').value=selected+1;
+};
+$('jump').onkeydown=e=>{if(e.key==='Enter')$('jump').blur()};
+$('toTrace').onclick=()=>{
+  $('inspect').focus({preventScroll:true});
+  $('inspect').scrollIntoView({block:'start'});
+};
 $('page').oninput=selectPage;
 $('prev').onclick=()=>{$('page').stepDown();selectPage()};
 $('next').onclick=()=>{$('page').stepUp();selectPage()};
@@ -327,6 +341,7 @@ $('mode').onclick=e=>{
 $('cancel').onclick=()=>{
   stop();
   restore(snapshot);
+  selectPage();
   $('notice').hidden=false;
   setText('notice','Change canceled. Previous run restored.');
 };

@@ -40,7 +40,7 @@
     <p id="reason"></p>
   </section>
   <div class="layout">
-    <section id="inspect" aria-label="Sampled page">
+    <section tabindex="-1" id="inspect" aria-label="Sampled page">
       <div class="surface">
         <div class="trace-head">
           <h2>Page trace</h2>
@@ -51,7 +51,9 @@
           <section class="field">
             <h3 id="fieldTitle"></h3>
             <div id="cells" role="group" aria-label="Calls in order. Select a call to inspect it. Use arrow keys to move."></div>
-            <div id="legend"><span id="fastCount"></span><span id="slowCount"></span></div>
+            <div id="legend"><span id="fastCount"></span><span id="slowCount"></span>
+              <label id="jumpLabel">Call <input id="jump" aria-label="Inspect call number" type="number" inputmode="numeric" min="1" max="100" value="28"></label>
+            </div>
           </section>
           <section class="water">
             <div class="title-line"><h3>Waterfall</h3><span id="window"></span></div>
@@ -80,6 +82,7 @@
           <option value="one">Single service</option><option value="wide" selected>100-way fan-out</option><option value="shared">Shared slowdown</option><option value="custom" disabled>Custom</option>
         </select>
       </div>
+      <div id="feedback" hidden><span id="localRisk"></span><button class="link" id="toTrace">View trace ↑</button></div>
       <div id="sliders">
         <div><label for="calls">Parallel calls <output for="calls"></output></label><input id="calls" type="range" min="1" max="200" value="100"></div>
         <div><label for="p">Slow chance per call <output for="p"></output></label><input id="p" type="range" min="0" max="1000" value="10"></div>
@@ -122,7 +125,7 @@
   <h3>What a quorum costs</h3>
   <p>The page can finish on the kth response if it can use partial results. Independent pages stall when fewer than k calls are fast. Ties arrive together, so all calls at the finish time count as available. Late calls still run.</p>
   <h3>Reading a trace</h3>
-  <p>Select a square or use the arrow keys to inspect a call. A diamond marks a slow response. The waterfall shows nearby calls in their original order. Use the histogram to jump to a page of either duration.</p>
+  <p>Select a square or use the arrow keys to inspect a call. A diamond marks a slow response. The waterfall shows nearby calls in their original order. Use the histogram to jump to a page of either duration. On a phone you can also enter a call number.</p>
   <p>These times are invented. The model omits queues, retries, cancellation and timeouts. For context, see <a href="https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/" target="_blank" rel="noreferrer">Timeouts, retries, and backoff with jitter</a>.</p>
 </dialog>
 </body></html>
