@@ -70,7 +70,8 @@ export async function browser(run){
     }
     const size=async(width,height)=>{
       await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
-      await sleep(100);
+      // Let ResizeObserver redraw the waterfall between two painted frames.
+      await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))');
     };
     async function navigate(suffix=''){
       await send('Page.navigate',{url:root+suffix});
