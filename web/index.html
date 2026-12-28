@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>The Slowest One Percent · Christopher Chen</title>
+  <meta name="description" content="Trace a slow page through 100 parallel calls. Explore how waiting for every response changes the odds of a stall.">
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+<header><div class="wrap top">
+  <h1><img src="./mark.svg" width="32" height="30" alt="">The Slowest One Percent</h1>
+  <nav aria-label="Experiment">
+    <button id="learn"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 9v5m0-9v2"/></svg>How it works</button>
+    <button id="reset"><svg viewBox="0 0 20 20"><path d="M3 3v5h5M3 8a7 7 0 1 1 1 7"/></svg>Restart</button>
+  </nav>
+</div></header>
+<main class="wrap">
+  <noscript>This experiment needs JavaScript to generate its local traces.</noscript>
+  <div id="notice" role="alert" hidden></div>
+  <section id="quiz">
+    <div>
+      <h2>How often does the page stall?</h2>
+      <p>100 calls start together. Each has a 1% chance of taking over 100 ms.<br> The page waits for all 100 independent calls.</p>
+    </div>
+    <div class="choices"><span class="label">Take a guess</span>
+      <div id="guesses"><button>1%</button><button>10%</button><button>63.4%</button><button>99%</button></div>
+      <button id="reveal" class="link">Show the answer →</button>
+    </div>
+  </section>
+  <section id="answer" tabindex="-1" hidden aria-live="polite">
+    <div class="label" id="oddsLabel">Calculated chance of exceeding 100 ms</div>
+    <h2><span><strong id="perCall"></strong> per call</span>
+      <svg aria-hidden="true" viewBox="0 0 80 24"><path d="M0 12h77M67 2l10 10-10 10"/></svg>
+      <span><strong id="perPage"></strong> per page</span>
+    </h2>
+    <p id="reason"></p>
+  </section>
+  <div class="layout">
+    <section id="inspect" aria-label="Sampled page">
+      <div class="surface">
+        <div class="trace-head">
+          <h2>Page trace</h2>
+          <span id="finish"></span>
+          <span class="badge" id="state"></span>
+        </div>
+        <div class="charts">
+          <section class="field">
+            <h3 id="fieldTitle"></h3>
+            <div id="cells" role="group" aria-label="Calls in order. Select a call to inspect it. Use arrow keys to move."></div>
+            <div id="legend"><span id="fastCount"></span><span id="slowCount"></span></div>
+          </section>
+          <section class="water">
+            <div class="title-line"><h3>Waterfall</h3><span id="window"></span></div>
+            <svg id="waterfall" role="img" aria-label="Call durations"></svg>
+          </section>
+        </div>
+        <div class="finding"><span id="insight" aria-live="polite"></span><button class="link" id="lastCall">Show finish ↗</button></div>
+        <div class="scrub">
+          <label for="page">Page <output id="pageNo" for="page"></output><span> / 10,000</span></label>
+          <input id="page" type="range" min="1" max="10000" value="1">
+          <div class="arrows">
+            <button id="prev" aria-label="Previous page">←</button>
+            <button id="next" aria-label="Next page">→</button>
+          </div>
+        </div>
+      </div>
+      <section id="hist" hidden>
+        <div class="title-line"><h2>Page latency</h2><span>10,000 simulated pages</span></div>
+        <div id="bins"></div>
+        <p id="cluster"></p>
+      </section>
+    </section>
+    <aside aria-label="Change the model" class="surface">
+      <div class="title-line"><h2>Model</h2>
+        <select aria-label="Preset" id="preset">
+          <option value="one">Single service</option><option value="wide" selected>100-way fan-out</option><option value="shared">Shared slowdown</option><option value="custom" disabled>Custom</option>
+        </select>
+      </div>
+      <div id="sliders">
+        <div><label for="calls">Parallel calls <output for="calls"></output></label><input id="calls" type="range" min="1" max="200" value="100"></div>
+        <div><label for="p">Slow chance per call <output for="p"></output></label><input id="p" type="range" min="0" max="1000" value="10"></div>
+        <div><label for="slowMs">Slow response <output for="slowMs"></output></label><input id="slowMs" type="range" min="110" max="1000" step="10" value="250"></div>
+      </div>
+      <fieldset><legend>Completion</legend>
+        <div class="segments" id="policy"><button aria-pressed="true">Wait for all</button><button aria-pressed="false">Quorum</button></div>
+        <div id="quorumBlock" hidden><label for="quorum">Required calls <output for="quorum"></output></label><input id="quorum" type="range" min="1" max="100" value="99"><p id="cost"></p></div>
+      </fieldset>
+      <fieldset><legend>Slowdowns</legend>
+        <div class="segments" id="mode"><button aria-pressed="true">Independent</button><button aria-pressed="false">Shared</button></div>
+        <div id="rhoBlock" hidden><label for="rho">Shared pages <output for="rho"></output></label><input id="rho" type="range" min="0" max="100" value="100"></div>
+      </fieldset>
+      <div class="seed"><label for="seed">Random seed</label><input id="seed" inputmode="numeric" maxlength="10" value="42" aria-describedby="seedError"><button id="shuffle" aria-label="Generate a new seed" title="Generate a new seed"><svg viewBox="0 0 20 20"><path d="M2 5h2c5 0 6 10 11 10h3m-3-3 3 3-3 3M2 15h2c2 0 3-1 4-3m4-5q1-2 3-2h3m-3-3 3 3-3 3"/></svg></button></div>
+      <p id="seedError" hidden>Enter a whole number from 0 to 4294967295.</p>
+      <div id="running" hidden>Simulating… <button id="cancel">Cancel</button></div>
+      <button id="pin"><svg viewBox="0 0 20 20"><path d="m6 3 11 0-2 3v4l2 3H4l2-3V6L4 3Zm4 10v5"/></svg><span>Pin baseline</span></button>
+      <p id="pinned" role="status"></p>
+    </aside>
+    <section id="compare" hidden>
+      <div class="title-line"><h2>Simulated results</h2><button id="clear" class="link" hidden>Remove baseline</button></div>
+      <p id="baseInfo" hidden></p>
+      <table>
+        <caption>Page completion times and slow-page frequency</caption>
+        <thead><tr><th scope="col">Measure</th><th scope="col">Current</th><th scope="col" class="baseline">Pinned</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p>Each interval estimates the slow-page rate from 10,000 simulated pages using a 95% Wilson interval. Percentiles use nearest rank.</p>
+    </section>
+  </div>
+</main>
+<footer class="wrap">An experiment by Christopher Chen <span>Simulated data only</span></footer>
+<dialog aria-labelledby="guide">
+  <div class="title-line"><h2 id="guide">How it works</h2><button id="close" aria-label="Close explanation">×</button></div>
+  <p>A page starts every call at once. A fast response takes 20 ms. A slow one takes the duration you choose. A stall means the page takes more than 100 ms.</p>
+  <h3>Why the odds grow</h3>
+  <p>With independent calls, all <i>n</i> must be fast to avoid a stall when waiting for every result. If each call is slow with probability <i>p</i>, the chance of a stall is <b>1 − (1 − p)ⁿ</b>. This illustrates the fan-out effect in <a href="https://research.google/pubs/the-tail-at-scale/" target="_blank" rel="noreferrer">The Tail at Scale</a>.</p>
+  <h3>Shared incidents</h3>
+  <p>On a fraction ρ of pages, one draw decides the fate of all calls. The rest use independent draws. The wait-all risk is <b>ρp + (1 − ρ)[1 − (1 − p)ⁿ]</b>. Each call still has risk <i>p</i>. Clustering slow calls can spare more pages while making each incident wider. This is one possible dependence model.</p>
+  <h3>What a quorum costs</h3>
+  <p>The page can finish on the kth response if it can use partial results. Independent pages stall when fewer than k calls are fast. Ties arrive together, so all calls at the finish time count as available. Late calls still run.</p>
+  <h3>Reading a trace</h3>
+  <p>Select a square or use the arrow keys to inspect a call. A diamond marks a slow response. The waterfall shows nearby calls in their original order. Use the histogram to jump to a page of either duration.</p>
+  <p>These times are invented. The model omits queues, retries, cancellation and timeouts. For context, see <a href="https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/" target="_blank" rel="noreferrer">Timeouts, retries, and backoff with jitter</a>.</p>
+</dialog>
+</body></html>
