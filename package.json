@@ -1,0 +1,12 @@
+{
+  "name": "the-slowest-one-percent",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.15"},
+  "scripts": {
+    "test": "go test ./... && node --test tests/model.test.js",
+    "build": "node tests/build.js",
+    "browser": "node tests/browser.js",
+    "capture": "node tests/browser.js --capture"
+  }
+}
