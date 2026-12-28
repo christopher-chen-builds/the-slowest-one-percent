@@ -61,3 +61,41 @@ func BenchmarkRun(b *testing.B) {
 		}
 	}
 }
+
+func TestQuorumPartialPages(t *testing.T) {
+	for _, tc := range []struct {
+		quorum          int
+		rho             float64
+		stalls, partial int
+	}{
+		{100, 0, 6355, 0}, {99, 0, 2537, 3818}, {1, 0, 0, 6355}, {1, 1, 95, 0}, {100, 1, 95, 0},
+	} {
+		c := example
+		c.Quorum, c.Rho = tc.quorum, tc.rho
+		r, err := Run(context.Background(), c, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Breaches != tc.stalls || r.PartialPages != tc.partial {
+			t.Fatalf("k=%d rho=%g: got %d stalls and %d partial pages", tc.quorum, tc.rho, r.Breaches, r.PartialPages)
+		}
+	}
+}
+
+func TestSlowThreshold(t *testing.T) {
+	c := example
+	c.P = 1
+	c.Pages = 5
+	c.Quorum = 1
+	for _, ms := range []int{99, 100, 101, 1000, 1001} {
+		c.Slow = ms
+		got, err := Run(context.Background(), c, 1)
+		valid := ms > 100 && ms <= 1000
+		if (err == nil) != valid {
+			t.Fatalf("slow duration %d accepted=%v", ms, err == nil)
+		}
+		if valid && (got.P50 != ms || got.Breaches != c.Pages || got.PartialPages != 0) {
+			t.Fatal("simultaneous slow replies mishandled")
+		}
+	}
+}

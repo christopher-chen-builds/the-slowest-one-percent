@@ -17,6 +17,8 @@ Every page is a fresh trial. The worker draws 10,000 pages per run and keeps jus
 
 The fast time is 20 ms. A breach means strictly more than 100 ms. A response at the finish time is available, including ties. A quorum never cancels late work. It only makes sense when the product can use partial results. The grid orders calls by index, and the waterfall shows at most eleven around the selection. The initial selection is the first call in index order tied at completion. The histogram bins are the two possible completion times. Clicking a bin selects the first page in that bin.
 
+The summary field `partialPages` counts pages with at least one response strictly later than completion. If enough fast responses arrive and at least one call is slow, the page finishes at 20 ms with those slow calls outstanding. Otherwise every result is available at completion. With two possible durations, stalled and partial pages are disjoint. Their sum equals the number of pages containing at least one slow call.
+
 ## Calculation and sampling
 
 Independent calls all finish fast with probability (1 − p)ⁿ. The engines compute its complement as `-expm1(n * log1p(-p))`, with explicit boundary cases. For k below n, a page stalls if fewer than k calls are fast. Sum the positive binomial terms for i = 0 through k − 1, using log probabilities for each term.
@@ -31,7 +33,7 @@ Tests compare empirical rates with their exact probabilities using a tolerance o
 
 Start at the seed. Each draw adds 0x9e3779b9 to the state modulo 2³². Copy the new state to x. XOR x with x shifted right 16, multiply by 0x21f0aaad, XOR with a right shift of 15, multiply by 0x735a2d97, then XOR with a right shift of 15. All shifts are logical. Reduce products modulo 2³². An event with probability p occurs if the unsigned result is less than p × 2³².
 
-Draw the shared-mode indicator, the common slow indicator, then one slow indicator per call. Consume all n + 2 draws even for unused branches. Page j skips (j − 1)(n + 2) draws. This makes exact inspection possible without replaying earlier pages. JavaScript uses 32-bit integer multiplication for the skip and the mixer. Probability resolution is limited by the 32-bit stream. The generator is for repeatable simulation only. A new edit terminates the previous worker and Cancel restores the last completed settings. The CLI accepts an interrupt between pages.
+Draw the shared-mode indicator, the common slow indicator, then one slow indicator per call. Consume all n + 2 draws even for unused branches. Page j skips (j − 1)(n + 2) draws. This makes exact inspection possible without replaying earlier pages. JavaScript uses 32-bit integer multiplication for the skip and the mixer. Probability resolution is limited by the 32-bit stream. Extremely small tails can round to zero or one in the floating-point JSON summary. The interface uses inequality labels for calculated risks near those limits when 0 < p < 1. The generator is for repeatable simulation only. A new edit terminates the previous worker and Cancel restores the last completed settings. The CLI accepts an interrupt between pages.
 
 ## Source ledger
 

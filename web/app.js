@@ -2,12 +2,15 @@ import {trace} from './model.js';
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('en-US');
-function pct(x, places=1) {
+function pct(x, places=1, interior=false) {
   const value = Number((100*x).toFixed(places));
-  if (value===0 && x>0) return '<'+10**-places+'%';
-  if (value===100 && x<1) return '>'+ (100-10**-places)+'%';
+  if (value===0 && (x>0 || interior)) return '<'+10**-places+'%';
+  if (value===100 && (x<1 || interior)) return '>'+ (100-10**-places)+'%';
   return value+'%';
 }
+// Even when floating-point arithmetic rounds a tail to 0 or 1, either
+// outcome is possible for a finite quorum with 0 < p < 1.
+const risk = (r, places=1) => pct(r.probability, places, r.config.p>0 && r.config.p<1);
 const original = {version:1, calls:100, p:.01, slowMs:250, quorum:100, rho:0, seed:42, pages:10000};
 let result, baseline, worker, pending, timer, guessed, revealed=false;
 let policy=false, shared=false, snapshot, selected, last, times=[], cols, duration;
@@ -35,7 +38,11 @@ function labels() {
     track(el);
   }
   const skip=c.calls-c.quorum;
-  setText('cost',skip?'Up to '+skip+(skip===1?' result':' results')+' may be missing at completion. Late calls still run.':'All results are required.');
+  let cost='All results are required.';
+  if(skip) cost=c.rho===1 || c.p===0 || c.p===1
+    ? 'Every call finishes at the same time. A smaller quorum saves no time here.'
+    : 'Up to '+skip+(skip===1?' result':' results')+' may be missing at completion. Late calls still run.';
+  setText('cost',cost);
 }
 function restore({config:c,mode,rule,preset}) {
   policy=rule; shared=mode;
@@ -110,18 +117,23 @@ function reveal(guess) {
   guessed=guess;
   revealed=true;
   $('quiz').hidden=true;
-  if(result) render();
+  if(result) {
+    const inspected=selected;
+    render();
+    if(inspected!==last)choose(inspected);
+  }
   if(fromQuiz)$('answer').focus({preventScroll:true});
 }
 function render() {
-  const {config:c,probability:r,breaches:b,slowCalls}=result;
+  const {config:c,breaches:b,slowCalls}=result;
   $('answer').hidden=$('hist').hidden=$('compare').hidden=!revealed;
   $('feedback').hidden=!revealed;
-  setText('localRisk',pct(r)+' page risk');
+  setText('localRisk',risk(result)+' page risk');
   setText('perCall',pct(c.p));
-  setText('perPage',pct(r));
+  setText('perPage',risk(result));
   let reason;
-  if(c.calls===1) reason='One call decides the page, so the two chances are equal.';
+  if(c.p===0 || c.p===1) reason='Every call takes '+(c.p===0?20:c.slowMs)+' ms. Changing the quorum cannot move the finish time.';
+  else if(c.calls===1) reason='One call decides the page, so the two chances are equal.';
   else if(c.rho===1) reason='All '+c.calls+' calls share one outcome. They slow down together or finish together.';
   else if(c.quorum<c.calls) reason='The page needs '+c.quorum+' of '+c.calls+' responses. It can finish without '+(c.calls-c.quorum)+(c.calls-c.quorum===1?' result.':' results.');
   else reason='Just one slow response among '+c.calls+(c.rho?' calls':' independent calls')+' holds up the entire page.';
@@ -275,7 +287,8 @@ function table() {
     ['p50',r=>r.p50Ms+' ms'],['p95',r=>r.p95Ms+' ms'],['p99',r=>r.p99Ms+' ms'],
     ['Pages over 100 ms',r=>fmt(r.breaches)],['Slow pages',r=>pct(r.breaches/r.config.pages,2)],
     ['95% interval',r=>r.wilson95.map(x=>pct(x,2)).join(' – ')],
-    ['Calculated risk',r=>pct(r.probability,3)]]) {
+    ['Pages missing results',r=>fmt(r.partialPages)],
+    ['Calculated risk',r=>risk(r,3)]]) {
     const row=body.insertRow();
     const title=document.createElement('th');
     title.scope='row';
@@ -347,7 +360,8 @@ $('cancel').onclick=()=>{
 };
 $('pin').onclick=()=>{
   baseline=result;
-  reveal();
+  if(revealed)table();
+  else reveal();
   setText('pinned','Baseline pinned in the results table.');
 };
 $('clear').onclick=()=>{

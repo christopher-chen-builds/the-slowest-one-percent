@@ -17,6 +17,12 @@ python3 -m http.server 0 --bind 127.0.0.1 --directory dist
 
 Open the loopback URL printed by Python. The six files in `dist/` also work under a project subdirectory. Make a guess and pin the baseline. Choose **Shared** to see how the same 1% risk per call can produce fewer affected pages. Select the 250 ms histogram bar to inspect a page where all 100 calls slow down together.
 
+## What do 230 ms buy you?
+
+Imagine a store finder checking stock at 100 locations. Start with the 100-way example, reveal the answer and pin it. Choose **Quorum** and leave **99** required. On page 1, the first 99 replies let the page open at 20 ms, while store 28 takes 250 ms. If only that store has stock, showing “sold out” at 20 ms would be wrong. Show “one store still checking” and update the list when it replies.
+
+With seed 42, the sampled number of stalls drops from 6,355 to 2,537. The other 3,818 formerly stalled pages now finish with one result pending. Switch to **Shared** at 100% and every store responds together, so a smaller quorum buys no time.
+
 ## Reproduce page 1
 
 ```sh

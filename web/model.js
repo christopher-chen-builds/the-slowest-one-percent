@@ -53,7 +53,7 @@ export function simulate(c) {
   validate(c);
   const counts = new Uint8Array(c.pages);
   const draw = generator(c.seed);
-  let breaches = 0, slowCalls = 0;
+  let breaches = 0, slowCalls = 0, partialPages = 0;
   for (let page=0; page<c.pages; page++) {
     const shared = draw(c.rho);
     const common = draw(c.p);
@@ -65,8 +65,9 @@ export function simulate(c) {
     counts[page] = slow;
     slowCalls += slow;
     if (c.calls-slow < c.quorum) breaches++;
+    else if (slow > 0) partialPages++;
   }
   const rank = x => Math.ceil(x*c.pages/100) > c.pages-breaches ? c.slowMs : 20;
-  return {config:c, probability:probability(c), breaches, slowCalls,
+  return {config:c, probability:probability(c), breaches, slowCalls, partialPages,
     p50Ms:rank(50), p95Ms:rank(95), p99Ms:rank(99), wilson95:wilson(breaches,c.pages), counts};
 }

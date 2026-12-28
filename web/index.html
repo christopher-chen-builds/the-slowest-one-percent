@@ -106,11 +106,11 @@
       <div class="title-line"><h2>Simulated results</h2><button id="clear" class="link" hidden>Remove baseline</button></div>
       <p id="baseInfo" hidden></p>
       <table>
-        <caption>Page completion times and slow-page frequency</caption>
+        <caption>Page completion times, stalls and incomplete results</caption>
         <thead><tr><th scope="col">Measure</th><th scope="col">Current</th><th scope="col" class="baseline">Pinned</th></tr></thead>
         <tbody></tbody>
       </table>
-      <p>Each interval estimates the slow-page rate from 10,000 simulated pages using a 95% Wilson interval. Percentiles use nearest rank.</p>
+      <p>A page is missing results if any calls are still running when it finishes. Each interval estimates the slow-page rate from 10,000 simulated pages using a 95% Wilson interval. Percentiles use nearest rank.</p>
     </section>
   </div>
 </main>
@@ -124,6 +124,7 @@
   <p>On a fraction ρ of pages, one draw decides the fate of all calls. The rest use independent draws. The wait-all risk is <b>ρp + (1 − ρ)[1 − (1 − p)ⁿ]</b>. Each call still has risk <i>p</i>. Clustering slow calls can spare more pages while making each incident wider. This is one possible dependence model.</p>
   <h3>What a quorum costs</h3>
   <p>The page can finish on the kth response if it can use partial results. Independent pages stall when fewer than k calls are fast. Ties arrive together, so all calls at the finish time count as available. Late calls still run.</p>
+  <p id="workedExample"><b>Try a store finder.</b> On page 1 of the 100-way example, imagine each call checks stock at one store. With a quorum of 99, the page opens at 20 ms. Store 28 replies at 250 ms. You save 230 ms, but the only store with the item might be missing. Mark its stock as pending and update the list when it replies.</p>
   <h3>Reading a trace</h3>
   <p>Select a square or use the arrow keys to inspect a call. A diamond marks a slow response. The waterfall shows nearby calls in their original order. Use the histogram to jump to a page of either duration. On a phone you can also enter a call number.</p>
   <p>These times are invented. The model omits queues, retries, cancellation and timeouts. For context, see <a href="https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/" target="_blank" rel="noreferrer">Timeouts, retries, and backoff with jitter</a>.</p>

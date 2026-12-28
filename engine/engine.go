@@ -47,16 +47,17 @@ func Probability(c Config) float64 {
 }
 
 type Result struct {
-	Config      Config     `json:"config"`
-	Probability float64    `json:"probability"`
-	Breaches    int        `json:"breaches"`
-	SlowCalls   int        `json:"slowCalls"`
-	P50         int        `json:"p50Ms"`
-	P95         int        `json:"p95Ms"`
-	P99         int        `json:"p99Ms"`
-	Interval    [2]float64 `json:"wilson95"`
-	Page        int        `json:"page"`
-	Trace       []int      `json:"traceMs"`
+	Config       Config     `json:"config"`
+	Probability  float64    `json:"probability"`
+	Breaches     int        `json:"breaches"`
+	SlowCalls    int        `json:"slowCalls"`
+	PartialPages int        `json:"partialPages"`
+	P50          int        `json:"p50Ms"`
+	P95          int        `json:"p95Ms"`
+	P99          int        `json:"p99Ms"`
+	Interval     [2]float64 `json:"wilson95"`
+	Page         int        `json:"page"`
+	Trace        []int      `json:"traceMs"`
 }
 
 type generator uint32
@@ -118,6 +119,9 @@ func Run(ctx context.Context, c Config, page int) (Result, error) {
 		}
 		if c.Calls-slow < c.Quorum {
 			r.Breaches++
+		} else if slow > 0 {
+			// Only calls strictly later than the kth response are missing.
+			r.PartialPages++
 		}
 		r.SlowCalls += slow
 	}
