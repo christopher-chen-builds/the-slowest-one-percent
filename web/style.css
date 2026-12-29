@@ -270,3 +270,11 @@ dialog h3 {margin-top:24px;color:var(--mint)}
 #perPage,#perCall { font-variant-numeric:tabular-nums }
 #sliders output { color:var(--mint) }
 @media(pointer:coarse) { .arrows button,.segments button,#shuffle { min-height:42px } }
+
+.call-steps { display:none }
+@media(max-width:680px) {
+  .call-steps { display:flex; align-items:center; justify-content:space-between; margin-top:8px; font:13px var(--mono) }
+  .call-steps button { width:48px; height:44px; padding:0; font-size:19px }
+  #jump { height:40px }
+  .arrows button { min-width:42px; min-height:44px }
+}

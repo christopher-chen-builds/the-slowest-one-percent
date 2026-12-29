@@ -208,6 +208,9 @@ function choose(i) {
   selected=i;
   $('jump').max=times.length;
   $('jump').value=i+1;
+  $('callPosition').textContent='Call '+(i+1)+' of '+times.length;
+  $('earlierCall').disabled=i===0;
+  $('laterCall').disabled=i===times.length-1;
   const c=result.config;
   const slow=result.counts[+$('page').value-1];
   [...$('cells').children].forEach((cell,j)=>{
@@ -322,6 +325,8 @@ $('reset').onclick=()=>{
 $('learn').onclick=()=>document.querySelector('dialog').showModal();
 $('close').onclick=()=>document.querySelector('dialog').close();
 $('lastCall').onclick=()=>choose(last);
+$('earlierCall').onclick=()=>choose(Math.max(0,selected-1));
+$('laterCall').onclick=()=>choose(Math.min(times.length-1,selected+1));
 $('jump').onchange=()=>{
   const n=+$('jump').value;
   if(Number.isInteger(n) && n>=1 && n<=times.length)choose(n-1);

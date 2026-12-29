@@ -62,6 +62,8 @@ await browser(async({send,evaluate:ev,wait,size,navigate})=>{
   assert.ok((await read('#insight')).startsWith('Call 28 '));
   await change('#jump',84,'change');
   assert.ok((await read('#insight')).startsWith('Call 84 '));
+  await tap('#laterCall');await expect('#callPosition','Call 85 of 100');
+  await tap('#earlierCall');await expect('#callPosition','Call 84 of 100');
   await change('#jump',203,'change');
   assert.equal(await ev('document.getElementById("jump").value'),'84');
   await tap('#toTrace');
