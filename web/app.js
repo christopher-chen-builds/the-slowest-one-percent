@@ -91,10 +91,16 @@ function schedule(custom=true) {
     const active=worker=new Worker('./worker.js',{type:'module'});
     active.onmessage=({data})=>{
       if(worker!==active) return;
+      // Policy and duration edits keep the same sampled calls. Preserve the
+      // inspected call even if it is no longer the one that finishes the page.
+      const sameDraws=custom && result && ['calls','seed','p','rho'].every(
+        key=>result.config[key]===data.config[key]
+      );
+      if(!custom)$('page').value=1;
       result=data;
       snapshot=pending;
       stop();
-      render();
+      render(sameDraws ? selected : undefined);
     };
     active.onerror=()=>{
       if(worker!==active) return;
@@ -109,7 +115,6 @@ function schedule(custom=true) {
 function preset(name) {
   const one=name==='one', together=name==='shared';
   restore({config:{...original,calls:one?1:100,quorum:one?1:100,rho:together?1:0},mode:together,rule:false,preset:name});
-  $('page').value=1;
   schedule(false);
 }
 function reveal(guess) {
@@ -117,14 +122,10 @@ function reveal(guess) {
   guessed=guess;
   revealed=true;
   $('quiz').hidden=true;
-  if(result) {
-    const inspected=selected;
-    render();
-    if(inspected!==last)choose(inspected);
-  }
+  if(result)render(selected);
   if(fromQuiz)$('answer').focus({preventScroll:true});
 }
-function render() {
+function render(inspected) {
   const {config:c,breaches:b,slowCalls}=result;
   $('answer').hidden=$('hist').hidden=$('compare').hidden=!revealed;
   $('feedback').hidden=!revealed;
@@ -159,10 +160,10 @@ function render() {
     };
     $('bins').append(bin);
   }
-  selectPage();
+  selectPage(inspected);
   table();
 }
-function selectPage(){
+function selectPage(inspected){
   if(!result)return;
   const {config:c,counts}=result;
   const page=+$('page').value;
@@ -188,7 +189,7 @@ function selectPage(){
   cells.replaceChildren();
   times.forEach((value,i)=>{
     const btn=document.createElement('button');
-    btn.setAttribute('aria-label','Call '+(i+1)+', '+value+' milliseconds'+(value===duration?', at page completion':value>duration?', late':''));
+    btn.setAttribute('aria-label','Call '+(i+1)+', '+value+' milliseconds'+(value===duration?', at page completion':value>duration?', pending at page completion':''));
     btn.classList.toggle('slow',value>100);
     btn.title=btn.getAttribute('aria-label');
     btn.onclick=()=>choose(i);
@@ -201,7 +202,7 @@ function selectPage(){
     };
     cells.append(btn);
   });
-  choose(last);
+  choose(inspected ?? last);
 }
 function choose(i) {
   selected=i;
@@ -218,8 +219,12 @@ function choose(i) {
   const name=document.createElement('b');
   name.textContent='Call '+(i+1);
   let detail=' took '+times[i]+' ms. ';
-  if(duration===20 && slow) detail+=slow+(slow===1?' result was':' results were')+' still missing when the page finished.';
-  else if(!slow) detail+='Every call finished on time.';
+  if(times[i]>duration) {
+    detail=' was still pending at '+duration+' ms and arrived at '+times[i]+' ms. '+
+      'The page finished with '+(c.calls-slow)+' of '+c.calls+' results.';
+  } else if(duration===20 && slow) {
+    detail+=slow+(slow===1?' result was':' results were')+' still missing when the page finished.';
+  } else if(!slow) detail+='Every call finished on time.';
   else if(slow===1 && times[i]===duration && c.calls>1) detail+='The other '+(c.calls-1)+(c.calls===2?' call finished':' calls finished')+' in 20 ms.';
   else detail+=slow+(slow===1?' call finished':' calls finished')+' at '+duration+' ms, when the page completed.';
   insight.replaceChildren(name,document.createTextNode(detail));
@@ -237,7 +242,8 @@ function draw() {
   const end=Math.ceil(c.slowMs/50)*50;
   const x=t=>left+(right-left)*t/end;
   setText('window',count===1?'Call 1':'Calls '+(start+1)+'–'+(start+count));
-  svg.setAttribute('aria-label','Calls '+(start+1)+' through '+(start+count)+'. Call '+(selected+1)+' took '+times[selected]+' milliseconds. Page completed at '+duration+' milliseconds.');
+  svg.setAttribute('aria-label','Calls '+(start+1)+' through '+(start+count)+'. Call '+(selected+1)+' took '+times[selected]+' milliseconds. Page completed at '+duration+' milliseconds.'+
+    (times[selected]>duration?' The selected call was still pending.':''));
   svg.replaceChildren();
   function add(tag,attrs,value){
     const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -326,7 +332,7 @@ $('toTrace').onclick=()=>{
   $('inspect').focus({preventScroll:true});
   $('inspect').scrollIntoView({block:'start'});
 };
-$('page').oninput=selectPage;
+$('page').oninput=()=>selectPage();
 $('prev').onclick=()=>{$('page').stepDown();selectPage()};
 $('next').onclick=()=>{$('page').stepUp();selectPage()};
 function edit() {
@@ -354,7 +360,6 @@ $('mode').onclick=e=>{
 $('cancel').onclick=()=>{
   stop();
   restore(snapshot);
-  selectPage();
   $('notice').hidden=false;
   setText('notice','Change canceled. Previous run restored.');
 };

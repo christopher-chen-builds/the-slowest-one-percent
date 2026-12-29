@@ -85,7 +85,33 @@ await browser(async({send,evaluate:ev,wait,size,navigate})=>{
   await expect('#finish','20 ms');
   await expect('#perPage','26.4%');
   await expect('#localRisk','26.4% page risk');
-  assert.match(await read('#insight'),/1 result was still missing/);
+  assert.match(await read('#insight'),/^Call 84 .*1 result was still missing/);
+  // Follow the same call as it changes from a finishing response to a late one.
+  await tap('#policy button:first-child');
+  await change('#jump',28,'change');
+  await expect('#finish','250 ms');
+  await tap('#policy button:last-child');
+  await expect('#finish','20 ms');
+  for(const [w,h] of [[320,700],[844,390],[375,812],[390,844]]){
+    await size(w,h);await fit();
+    await expect('#window','Calls 23–33');
+    assert.equal(await ev('document.getElementById("jump").value'),'28');
+    assert.match(await read('#insight'),/^Call 28 was still pending at 20 ms and arrived at 250 ms.*99 of 100 results/);
+    assert.equal(await ev('document.querySelector("#cells [aria-pressed=true]").title'),'Call 28, 250 milliseconds, pending at page completion');
+    assert.match(await ev('document.getElementById("waterfall").getAttribute("aria-label")'),/selected call was still pending/);
+    assert.ok(await ev(`(()=>{
+      const chart=document.getElementById('waterfall'),box=chart.getBoundingClientRect();
+      return [...chart.children].every(n=>n.getBoundingClientRect().right<=box.right+1)
+        && chart.querySelector('text.selected:not([text-anchor="middle"])')?.textContent==='#28';
+    })()`));
+  }
+  await change('#slowMs',310);
+  assert.match(await read('#insight'),/^Call 28 .*arrived at 310 ms/);
+  await change('#slowMs',250);
+  await change('#quorum',100);
+  await expect('#finish','250 ms');
+  assert.equal(await ev('document.querySelector("#cells [aria-pressed=true]").title'),'Call 28, 250 milliseconds, at page completion');
+  assert.doesNotMatch(await read('#insight'),/pending|missing/);
   await change('#quorum',1);await expect('#perPage','<0.1%');
   await change('#quorum',100);await expect('#perPage','63.4%');
   await tap('#policy button:first-child');
@@ -143,6 +169,26 @@ await browser(async({send,evaluate:ev,wait,size,navigate})=>{
   await ev(`document.getElementById('calls').value=3;document.getElementById('calls').dispatchEvent(new Event('input'));document.getElementById('cancel').click()`);
   await ready();
   assert.equal(await ev('document.getElementById("calls").value'),'100');
+  await change('#jump',84,'change');
+  const inspected=await read('#insight');
+  // Cancel synchronously so the worker cannot race the test on fast machines.
+  const pendingPage=await ev(`(()=>{
+    const el=id=>document.getElementById(id);
+    el('preset').value='one';
+    el('preset').dispatchEvent(new Event('change'));
+    const pending=[el('page').value,el('pageNo').textContent,el('jump').value,el('pin').disabled];
+    el('cancel').click();
+    return pending;
+  })()`);
+  assert.deepEqual(pendingPage,['731','731','84',true]);
+  await ready();
+  await expect('#pageNo','731');
+  await expect('#insight',inspected);
+  assert.deepEqual(await traceLabels(),replay);
+  assert.deepEqual(await pinnedValues(),before);
+  await change('#preset','one','change');
+  await expect('#pageNo','1');
+  await expect('#fieldTitle','1 call');
   await tap('#pin');await tap('#clear');
   assert.equal(await ev('document.querySelector(".pinned")'),null);
   await size(1440,900);
