@@ -107,9 +107,26 @@ await browser(async({send,evaluate:ev,wait,size,navigate})=>{
         && chart.querySelector('text.selected:not([text-anchor="middle"])')?.textContent==='#28';
     })()`));
   }
-  await change('#slowMs',310);
+  // Focus a call during the pending worker run, before the grid is rebuilt.
+  await ev(`(()=>{
+    const field=document.getElementById('slowMs');
+    field.value=310;field.dispatchEvent(new Event('input',{bubbles:true}));
+    document.querySelector('#cells [aria-pressed=true]').focus();
+  })()`);
+  await ready();
   assert.match(await read('#insight'),/^Call 28 .*arrived at 310 ms/);
-  await change('#slowMs',250);
+  assert.ok(await ev('document.activeElement.matches("#cells [aria-pressed=true]")'));
+  await key('ArrowRight');
+  assert.match(await read('#insight'),/^Call 29 /);
+  await change('#jump',28,'change');
+  // Editing while focus remains outside the grid must not steal it.
+  await ev(`(()=>{
+    const field=document.getElementById('slowMs');
+    field.focus();field.value=250;
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+  })()`);
+  await ready();
+  assert.equal(await ev('document.activeElement.id'),'slowMs');
   await change('#quorum',100);
   await expect('#finish','250 ms');
   assert.equal(await ev('document.querySelector("#cells [aria-pressed=true]").title'),'Call 28, 250 milliseconds, at page completion');

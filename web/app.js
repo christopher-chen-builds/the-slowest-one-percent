@@ -183,6 +183,7 @@ function selectPage(inspected){
   setText('slowCount',slow+' slow');
   [...$('bins').children].forEach((bin,i)=>bin.setAttribute('aria-current',String(i===Number(duration>100))));
   const cells=$('cells');
+  const hadCellFocus=cells.contains(document.activeElement);
   cols=Math.ceil(Math.sqrt(c.calls));
   cells.style.setProperty('--cols',cols);
   cells.style.gap=cols>11?'3px':'';
@@ -203,6 +204,7 @@ function selectPage(inspected){
     cells.append(btn);
   });
   choose(inspected ?? last);
+  if(hadCellFocus)cells.children[selected]?.focus({preventScroll:true});
 }
 function choose(i) {
   selected=i;
