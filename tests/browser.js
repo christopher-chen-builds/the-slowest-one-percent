@@ -38,8 +38,9 @@ await browser(async({send,evaluate:ev,wait,size,navigate})=>{
   }
   const tap=async css=>{await click(css);await ready()};
   const key=async key=>{
-    await send('Input.dispatchKeyEvent',{type:'keyDown',key,code:key});
-    await send('Input.dispatchKeyEvent',{type:'keyUp',key,code:key});
+    const enter=key==='Enter'?{windowsVirtualKeyCode:13,nativeVirtualKeyCode:13,text:'\r'}:{};
+    await send('Input.dispatchKeyEvent',{type:'keyDown',key,code:key,...enter});
+    await send('Input.dispatchKeyEvent',{type:'keyUp',key,code:key,...(key==='Enter'?{windowsVirtualKeyCode:13,nativeVirtualKeyCode:13}:{})});
   };
   const expect=async(css,value)=>assert.equal(await read(css),value,css);
   await size(390,844);
@@ -51,6 +52,14 @@ await browser(async({send,evaluate:ev,wait,size,navigate})=>{
   await expect('#finish','250 ms');
   await tap('#next');await expect('#finish','20 ms');
   await tap('#prev');await expect('#finish','250 ms');
+  await change('#page',9999);
+  await ev("document.getElementById('next').focus()");
+  await key('Enter');await expect('#pageNo','10,000');
+  assert.equal(await ev('document.activeElement.id'),'prev');
+  await change('#page',2);
+  await ev("document.getElementById('prev').focus()");
+  await key('Enter');await expect('#pageNo','1');
+  assert.equal(await ev('document.activeElement.id'),'next');
   await change('#page',10000);await expect('#pageNo','10,000');
   await tap('#bins button:first-child');await expect('#finish','20 ms');
   await tap('#bins button:last-child');await expect('#pageNo','1');
@@ -60,6 +69,15 @@ await browser(async({send,evaluate:ev,wait,size,navigate})=>{
   assert.ok((await read('#insight')).startsWith('Call 15 '));
   await tap('#lastCall');
   assert.ok((await read('#insight')).startsWith('Call 28 '));
+  assert.equal(await ev('document.activeElement.getAttribute("aria-pressed")'),'true');
+  await change('#jump',99,'change');
+  await ev("document.getElementById('laterCall').focus()");
+  await key('Enter');await expect('#callPosition','Call 100 of 100');
+  assert.equal(await ev('document.activeElement.id'),'earlierCall');
+  await change('#jump',2,'change');
+  await ev("document.getElementById('earlierCall').focus()");
+  await key('Enter');await expect('#callPosition','Call 1 of 100');
+  assert.equal(await ev('document.activeElement.id'),'laterCall');
   await change('#jump',84,'change');
   assert.ok((await read('#insight')).startsWith('Call 84 '));
   await tap('#laterCall');await expect('#callPosition','Call 85 of 100');

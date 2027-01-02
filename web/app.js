@@ -168,8 +168,11 @@ function selectPage(inspected){
   const {config:c,counts}=result;
   const page=+$('page').value;
   track($('page'));
+  const pageFocus=document.activeElement;
   $('prev').disabled=page===1;
   $('next').disabled=page===c.pages;
+  if(pageFocus===$('prev') && pageFocus.disabled) $('next').focus({preventScroll:true});
+  if(pageFocus===$('next') && pageFocus.disabled) $('prev').focus({preventScroll:true});
   setText('pageNo',fmt(page));
   times=trace(c,page);
   const slow=counts[page-1], fast=c.calls-slow;
@@ -211,6 +214,7 @@ function choose(i) {
   $('jump').max=times.length;
   $('jump').value=i+1;
   $('callPosition').textContent='Call '+(i+1)+' of '+times.length;
+  const callFocus=document.activeElement;
   $('earlierCall').disabled=i===0;
   $('laterCall').disabled=i===times.length-1;
   const c=result.config;
@@ -220,6 +224,13 @@ function choose(i) {
     cell.tabIndex=j===i?0:-1;
   });
   $('lastCall').hidden=i===last;
+  if(callFocus===$('earlierCall') && callFocus.disabled) {
+    ($('laterCall').disabled ? $('cells').children[i] : $('laterCall')).focus({preventScroll:true});
+  } else if(callFocus===$('laterCall') && callFocus.disabled) {
+    ($('earlierCall').disabled ? $('cells').children[i] : $('earlierCall')).focus({preventScroll:true});
+  } else if(callFocus===$('lastCall') && callFocus.hidden) {
+    $('cells').children[i].focus();
+  }
   const insight=$('insight');
   const name=document.createElement('b');
   name.textContent='Call '+(i+1);
